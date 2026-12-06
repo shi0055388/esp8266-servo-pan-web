@@ -1,8 +1,9 @@
 /*
- * ESP8266 双舵机云台 · 网页遥控
+ * ESP8266 双舵机云台 · 网页遥控（直通版）
  * ------------------------------------------------------------
  * 特点：遥控网页直接烧在 Flash 里，板子自己控自己。
- *       烧录后手机/电脑连上同一个 WiFi，浏览器打开板子 IP 就是遥控界面。
+ *       收到角度指令立刻 write 给舵机，不做软件限速，响应最快。
+ *       舵机转多快取决于舵机本身和供电，固件不再拖后腿。
  *
  * 接线：
  *   GPIO4（D2）= X 轴（左右）舵机信号
@@ -47,9 +48,6 @@ Servo servoX, servoY;
 int curX = 90, curY = 90;       // 当前角度
 int tgtX = 90, tgtY = 90;       // 目标角度
 
-const int STEP_MS = 4;          // 每 4ms 走 1 度 ≈ 250 度/秒
-unsigned long lastStep = 0;
-
 ESP8266WebServer server(80);
 
 // ==================== 网页 ====================
@@ -57,10 +55,17 @@ void handleRoot() {
   server.send_P(200, PSTR("text/html; charset=utf-8"), INDEX_HTML);
 }
 
-// ==================== 设角度 ====================
+// ==================== 设角度（直通，不限速） ====================
 void handleServo() {
   if (server.hasArg("x")) tgtX = constrain(server.arg("x").toInt(), 0, 180);
   if (server.hasArg("y")) tgtY = constrain(server.arg("y").toInt(), 0, 180);
+
+  // 不逐步走，直接写目标值 → 舵机全速冲过去
+  curX = tgtX;
+  curY = tgtY;
+  servoX.write(curX);
+  servoY.write(curY);
+
   server.sendHeader("Access-Control-Allow-Origin", "*");
   server.send(200, "text/plain", "OK");
 }
@@ -92,7 +97,7 @@ void setup() {
   delay(600);
 
   Serial.println();
-  Serial.println("ESP8266 双舵机云台启动");
+  Serial.println("ESP8266 双舵机云台启动（直通模式，不限速）");
   Serial.println("GPIO4 = X 轴（左右）  GPIO5 = Y 轴（上下）  初始 90/90");
 
   // 连 WiFi
@@ -136,17 +141,4 @@ void setup() {
 // ==================== 循环 ====================
 void loop() {
   server.handleClient();
-
-  // 两轴同时走，不阻塞网络
-  if (millis() - lastStep >= STEP_MS) {
-    lastStep = millis();
-    if (curX != tgtX) {
-      curX += (tgtX > curX) ? 1 : -1;
-      servoX.write(curX);
-    }
-    if (curY != tgtY) {
-      curY += (tgtY > curY) ? 1 : -1;
-      servoY.write(curY);
-    }
-  }
 }
