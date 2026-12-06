@@ -118,8 +118,9 @@ const char INDEX_HTML[] PROGMEM = R"HTMLDOC(
       <div class="note" id="hostNote">当前地址：读取中…</div>
       <div class="toggle"><div class="sw" id="swTest"><i></i></div><span id="swTestTxt">测试模式：关（真发到 ESP8266）</span></div>
 
-      <label>摇杆最大速度：<span id="spdV">200</span> 度/秒</label>
-      <input type="range" id="spd" min="5" max="250" value="200">
+      <label>摇杆最大速度：<span id="spdV">400</span> 度/秒</label>
+      <input type="range" id="spd" min="5" max="600" value="400">
+      <div class="note">固件直通不限速，这个值只控制网页每秒送多少度</div>
 
       <div class="row">
         <button class="btn" data-set="90">X=90</button>
@@ -140,7 +141,7 @@ const char INDEX_HTML[] PROGMEM = R"HTMLDOC(
 <script>
 (function(){
   // ===== 状态 =====
-  const S = { x:90, y:90, step:5, test:false, tpl:'/servo?x={x}&y={y}', spd:200, joyX:0, joyY:0, lastSent:'' };
+  const S = { x:90, y:90, step:5, test:false, tpl:'/servo?x={x}&y={y}', spd:400, joyX:0, joyY:0, lastSent:'' };
 
   const $ = id => document.getElementById(id);
   const joy=$('joy'), knob=$('knob'), led=$('led'), ledTxt=$('ledTxt'), log=$('log');
